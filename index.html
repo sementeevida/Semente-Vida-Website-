@@ -603,6 +603,22 @@ a.ev-lo .ev-rota:hover,a.ev-lo:active .ev-rota,a.ev-lo:focus-visible .ev-rota{bo
 }
 @container (max-width:285px){.ev-lo>svg,.ev-wa svg{display:none}.ev-rota{padding:10px 6px;gap:3px;font-size:11px}.ev-wa{font-size:11px}.ev-tri>div:not(.z){padding:6px 5px}}
 @container (max-width:250px){.ev-rota b{display:none}.ev-abas button{font-size:12px;padding:10px 3px}.ev-wa{font-size:9.5px;padding:4px 1px}.ev-tri{gap:4px}.ev-tri b{font-size:11.5px}.ev-tri>div:not(.z){padding:6px 3px}.ev-tri small{font-size:8px;letter-spacing:0}}
+/* compartilhar o evento: botão à direita de "Ver detalhes"; as 4 bolinhas deslizam para a esquerda na mesma linha */
+.ev-pe{display:flex;align-items:center;gap:10px;margin-top:12px;position:relative}.ev-pe .ev-ver{margin-top:0;transition:opacity .25s,transform .35s,box-shadow .25s}
+.ev-pe.mostra .ev-ver{opacity:0;transform:translateX(-16px);pointer-events:none}
+.ev-sh{flex:none;width:40px;height:40px;margin-left:auto;border-radius:50%;display:grid;place-items:center;background:#fff;border:1.5px solid #eed9a0;color:var(--navy);position:relative;z-index:3;transition:background .25s,color .25s,border-color .25s,box-shadow .25s}
+.ev-sh:hover,.ev-sh:focus-visible{box-shadow:0 8px 22px rgba(217,161,52,.5)}.ev-sh svg{width:18px;height:18px;transition:transform .35s,opacity .2s}.ev-sh .fx{position:absolute;opacity:0;transform:rotate(-90deg)}
+.ev-pe.mostra .ev-sh{background:var(--navy);border-color:var(--navy);color:#fff}.ev-pe.mostra .ev-sh .ab{opacity:0;transform:rotate(90deg)}.ev-pe.mostra .ev-sh .fx{opacity:1;transform:none}
+.ev-bol{position:absolute;right:0;top:50%;width:40px;height:40px;margin-top:-20px;z-index:2;pointer-events:none}
+.ev-bol button{position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;color:#fff;box-shadow:0 6px 16px rgba(23,58,99,.22);opacity:0;visibility:hidden;transform:scale(.3);transition:transform .45s cubic-bezier(.3,1.6,.5,1),opacity .2s,visibility 0s .45s,box-shadow .25s;pointer-events:auto}
+.ev-bol button svg{width:19px;height:19px}.ev-bol .cp{background:var(--gold);color:#0e2747}.ev-bol .fb{background:#1877f2}.ev-bol .ig{background:radial-gradient(circle at 30% 110%,#fdcb52 0 20%,#fd5949 45%,#d6249f 65%,#285aeb 95%)}.ev-bol .wh{background:#1fa855}
+.ev-pe.mostra .ev-bol button{opacity:1;visibility:visible;transform:translateX(calc(var(--i) * -48px)) scale(1);transition:transform .45s cubic-bezier(.3,1.6,.5,1),opacity .2s,visibility 0s,box-shadow .25s}
+.ev-bol button:hover,.ev-bol button:focus-visible{box-shadow:0 0 0 3px #fff,0 8px 20px rgba(23,58,99,.3)}
+.ps .ev-sh{background:#fdf3d3;border-color:#dfc27a;color:#6b5217}
+/* quem chega pelo link do evento: o ingresso brilha duas vezes */
+.ev-tk.ancora>.ev-pele{animation:evAncora 1.3s ease 2}@keyframes evAncora{50%{filter:drop-shadow(0 0 12px rgba(236,187,79,.95))}}
+@container (max-width:285px){.ev-sh,.ev-bol{width:36px;height:36px;margin-top:-18px}.ev-bol{margin-top:-18px}.ev-pe.mostra .ev-bol button{transform:translateX(calc(var(--i) * -42px)) scale(1)}.ev-bol button svg{width:17px;height:17px}}
+@media (prefers-reduced-motion:reduce){.ev-bol button,.ev-pe .ev-ver{transition:none!important}.ev-tk.ancora>.ev-pele{animation:none}}
 @media (prefers-reduced-motion:reduce){a.ev-wa::after{animation:none;opacity:0}.ev-mais svg,.ev-novo,.ev-pn,.ev-bt svg.novo,.ev-cartaz::before{animation:none}.ev-corpo,.ev-tk .ev-cartaz.pronto img.ev-im{transition:none}}
 html{scroll-behavior:smooth;scroll-padding-top:84px;scrollbar-color:#e2a637 transparent}
 @supports selector(::-webkit-scrollbar){html{scrollbar-color:auto}}
@@ -2422,9 +2438,39 @@ body.lock{overflow:hidden}
       linhas.forEach(t=>{const x=/^([^:.!?]{2,45}:)\s+(.+)$/.exec(t);corpo.append(x?h('p',null,h('b',null,x[1]),' '+x[2]):h('p',null,t));});
       const ver=h('button',{type:'button',class:'ev-ver','aria-expanded':'false'},h('span',null,'Ver detalhes'),ic('seta'));
       if(linhas.length)info.append(h('div',{class:'ev-corpo'},corpo));
-      info.append(ver);ver.addEventListener('click',()=>alterna(art,ver));
+      info.append(rodape(art,ev,ps,ver));ver.addEventListener('click',()=>alterna(art,ver));art.dataset.id=String(ev.id||'');
       art.append(info,h('div',{class:'ev-lat'},ic(on?'online':'local'),on?'Online':'Presencial'),ic('vento'),h('span',{class:'ev-fl','aria-hidden':'true'},ic('folha')),h('span',{class:'ev-fl f2','aria-hidden':'true'},ic('folha')));
       return art;};
+
+    /* ---------- compartilhar: cada evento tem uma página própria em /e/<nome>/ (com a imagem para WhatsApp e Facebook), que traz de volta para cá ---------- */
+    const SITE='https://sementeevida.org.br';
+    const fatia=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'evento';
+    /* nome do endereço: o título; se dois eventos tiverem o mesmo título, entra a data (igual ao gerador das páginas) */
+    const endereco=ev=>{const s=fatia(ev.titulo),todos=[...EVS.prox,...EVS.pass];return SITE+'/e/'+(todos.filter(x=>fatia(x.titulo)===s).length>1?s+'-'+ev.data:s)+'/';};
+    const ICS={ab:tr('<circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.8l7.4-4.4M8.3 13.2l7.4 4.4"/>').replace('<svg','<svg class="ab"'),fx:tr('<path d="M6 6l12 12M18 6L6 18"/>').replace('<svg','<svg class="fx"'),
+      cp:tr('<path d="M10 13.5a4.5 4.5 0 0 0 6.8.5l2.9-2.9a4.5 4.5 0 0 0-6.4-6.4l-1.6 1.6"/><path d="M14 10.5a4.5 4.5 0 0 0-6.8-.5l-2.9 2.9a4.5 4.5 0 0 0 6.4 6.4l1.6-1.6"/>'),
+      fb:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.5 21v-7.6h2.6l.4-3h-3V8.5c0-.9.3-1.5 1.5-1.5h1.6V4.3c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4v2.2H8v3h2.4V21z"/></svg>',
+      ig:tr('<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r=".9" fill="currentColor" stroke="none"/>')};
+    const fechaSh=()=>M.querySelectorAll('.ev-pe.mostra').forEach(p=>{p.classList.remove('mostra');p.querySelector('.ev-sh').setAttribute('aria-expanded','false');});
+    const copia=async u=>{try{await navigator.clipboard.writeText(u);return true;}catch(e){return false;}};
+    const compartilha=async(k,ev,ps)=>{const u=endereco(ev),msg=ps?'Olha esse evento do Semente e Vida: ':'Olha só que bacana esse evento que o Semente e Vida irá realizar! ';
+      if(k==='wh')window.open('https://wa.me/?text='+encodeURIComponent(msg+u),'_blank','noopener');
+      else if(k==='fb')window.open('https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(u),'_blank','noopener');
+      else if(k==='cp')toast(await copia(u)?'Link do evento copiado 💛':'Não foi possível copiar automaticamente');
+      else{/* Instagram não aceita link pela internet: no celular, a lista de compartilhar do aparelho com a imagem do evento; no computador, copia o link */
+        if(navigator.canShare&&matchMedia('(hover:none)').matches){try{const b=await (await fetch(u+'og.jpg')).blob(),f=new File([b],'evento.jpg',{type:'image/jpeg'});
+          if(navigator.canShare({files:[f]})){await navigator.share({files:[f],title:String(ev.titulo||''),text:msg+u});return;}}catch(e){if(e.name==='AbortError')return;}}
+        toast(await copia(u)?'Link copiado! Cole no Instagram 💛':'Não foi possível copiar automaticamente');}};
+    const rodape=(art,ev,ps,ver)=>{const pe=h('div',{class:'ev-pe'}),sh=h('button',{type:'button',class:'ev-sh','aria-label':'Compartilhar este evento','aria-expanded':'false'}),bol=h('div',{class:'ev-bol'});
+      sh.append(svgFixo(ICS.ab),svgFixo(ICS.fx));
+      [['cp','Copiar o link do evento'],['fb','Compartilhar no Facebook'],['ig','Compartilhar no Instagram'],['wh','Compartilhar no WhatsApp']].forEach(([k,n],i)=>{const b=h('button',{type:'button',class:k,'aria-label':n,title:n.replace('Compartilhar no ','')});
+        b.style.setProperty('--i',4-i);  /* da esquerda para a direita: copiar, Facebook, Instagram, WhatsApp */b.append(svgFixo(k==='wh'?ICO.whats:ICS[k]));b.addEventListener('click',e=>{e.stopPropagation();fechaSh();compartilha(k,ev,ps);});bol.append(b);});
+      sh.addEventListener('click',e=>{e.stopPropagation();const a=!pe.classList.contains('mostra');fechaSh();if(!a)return;pe.classList.add('mostra');sh.setAttribute('aria-expanded','true');
+        /* abrindo: da mais perto do botão para a mais longe; fechando: o contrário */
+        [...bol.children].forEach((b,i)=>b.style.transitionDelay=((3-i)*45)+'ms');});
+      pe.append(ver,bol,sh);return pe;};
+    M.addEventListener('click',e=>{if(!e.target.closest('.ev-pe'))fechaSh();});
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&M.querySelector('.ev-pe.mostra')&&!$('#lightbox').classList.contains('on')){e.stopImmediatePropagation();const s=M.querySelector('.ev-pe.mostra .ev-sh');fechaSh();s&&s.focus({preventScroll:true});}},true);
 
     /* ---------- medidas: texto que aparece fechado, parte do cartaz no celular e letra que cabe em uma linha ---------- */
     const emPe=()=>AREA.clientWidth<LARGO;
@@ -2535,7 +2581,12 @@ body.lock{overflow:hidden}
         EVS={prox:ok.filter(e=>e.data>=hoje),pass:ok.filter(e=>e.data<hoje).reverse()};
         if(!ok.length)return;  /* sem evento: continua a tela de "vazio" */
         if(EVS.pass.length){ABAS.hidden=false;TOPO.classList.add('com-abas');}
-        cabecalho();filtro();lista();})
+        cabecalho();filtro();lista();
+        const alvo=new URLSearchParams(location.search).get('evento');if(!alvo)return;history.replaceState(null,'',location.pathname+location.hash);
+        const ev=ok.find(e=>String(e.id)===alvo);if(!ev)return;if(EVS.pass.includes(ev)){aba='pass';cabecalho();filtro();lista();}
+        while(!LISTA.querySelector('.ev-tk[data-id="'+CSS.escape(alvo)+'"]')&&n<vistos().length)mais();
+        openM('m-eventos',null);setTimeout(()=>{const t=LISTA.querySelector('.ev-tk[data-id="'+CSS.escape(alvo)+'"]');if(!t)return;medeTudo();
+          BOX.scrollTo({top:Math.max(0,t.getBoundingClientRect().top-BOX.getBoundingClientRect().top+BOX.scrollTop-24),behavior:reduce?'auto':'smooth'});t.classList.add('ancora');setTimeout(()=>t.classList.remove('ancora'),2700);},650);})
       .catch(e=>console.warn('[supabase] eventos ficaram com a tela de vazio:',e.name==='AbortError'?'sem resposta em 8 s':e.message));
   }
 
@@ -2825,7 +2876,7 @@ body.lock{overflow:hidden}
     descricao:'Recesso e retornos. 2026 está acabando, confira nossas datas de encerramento e retorno das atividades. Mãos Unidas: entrega de novembro em 28/11 às 13h30 e entrega de dezembro em 19/12 às 14h. Evangelização: encerramento em 12/12; planejamento dos evangelizadores em 19/12, 30/01 e 06/02; retorno com as crianças em 13/02. Estudo dos Evangelizadores: encerramento em 13/12 e retorno em 14/02. Estudo de segunda: encerramento em 14/12 e retorno em 18/01. Estudo de Mediunidade: encerramento em 18/12 e retorno em 22/01. Atividades que não param: Evangelho no Lar Online, toda segunda-feira às 9h pelo YouTube; Roda de conversa, toda quarta-feira em dois horários, às 9h e às 20h.'};
   {const dh=new Date(),hoje=dh.getFullYear()+'-'+String(dh.getMonth()+1).padStart(2,'0')+'-'+String(dh.getDate()).padStart(2,'0');
    const lb=$('#lightbox');
-   if(hoje<=RECADO.ate&&lb&&lb._abre){
+   if(hoje<=RECADO.ate&&lb&&lb._abre&&!/[?&]evento=/.test(location.search)){
     const pre=new Image();pre.decoding='async';pre.src=RECADO.img;  /* já vai baixando enquanto o envelope flutua */
     const NS='http://www.w3.org/2000/svg',el=(t,a,pai)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(pai)pai.appendChild(e);return e;};
     const TRACO='#3d4f6e';
