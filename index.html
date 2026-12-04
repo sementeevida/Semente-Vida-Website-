@@ -554,7 +554,7 @@ section{position:relative}
 .ev-sombra{filter:blur(11px);transform:translateY(9px);will-change:transform}.ev-sombra path{fill:#173a63;opacity:.15}
 .ev-pele .p{fill:var(--pp)}.ev-pele .p,.ev-pele .dv{stroke:var(--bd);stroke-width:1;stroke-dasharray:5 4}.ev-pele .dv{fill:none}.ev-pele .q{fill:var(--c)}.ev-pele .lz{opacity:0}.ev-pele .ch{fill:#4b3a12;opacity:0;filter:blur(7px)}
 .ev-esq{padding:19px;min-width:0}
-.ev-cartaz{position:relative;overflow:hidden;border-radius:12px;box-shadow:0 8px 20px rgba(23,58,99,.16);cursor:zoom-in;background:#f1e6c8;margin:0}.ev-cartaz:focus-visible{outline:3px solid var(--navy);outline-offset:3px}
+.ev-cartaz{position:relative;width:100%;overflow:hidden;border-radius:12px;box-shadow:0 8px 20px rgba(23,58,99,.16);cursor:zoom-in;background:#f1e6c8;margin:0}.ev-cartaz:focus-visible{outline:3px solid var(--navy);outline-offset:3px}
 .ev-tk .ev-cartaz img.ev-im{display:block;width:100%;height:auto;opacity:0;transition:none}.ev-tk .ev-cartaz.ok img.ev-im{opacity:1;transition:opacity .9s ease}.ev-tk .ev-cartaz.pronto img.ev-im{transition:transform .65s cubic-bezier(.45,.05,.2,1)}
 /* brilho no espaço do cartaz enquanto ele carrega */
 .ev-cartaz::before{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.6) 50%,transparent 65%) 0 0/250% 100%;animation:evBrilho 1.3s linear infinite;transition:opacity .5s}.ev-cartaz.ok::before{opacity:0;animation:none}@keyframes evBrilho{from{background-position:120% 0}to{background-position:-60% 0}}
@@ -2444,8 +2444,9 @@ body.lock{overflow:hidden}
       pinta(t,0);};
     const alterna=(t,b)=>{const co=t.querySelector('.ev-corpo'),f=t.querySelector('.ev-cartaz'),els=[co,f].filter(Boolean),antes=els.map(x=>x.offsetHeight);
       els.forEach(x=>x.getAnimations().forEach(a=>a.id==='abre'&&a.cancel()));
-      const a=t.classList.toggle('aberto');b.setAttribute('aria-expanded',a);b.firstChild.textContent=a?'Fechar detalhes':'Ver detalhes';if(co)co.style.height=a?'auto':co._fechado;
+      const rol=BOX.scrollTop,a=t.classList.toggle('aberto');b.setAttribute('aria-expanded',a);b.firstChild.textContent=a?'Fechar detalhes':'Ver detalhes';if(co)co.style.height=a?'auto':co._fechado;
       if(!reduce)els.forEach((x,i)=>{const n=x.offsetHeight;if(n!==antes[i])x.animate({height:[antes[i]+'px',n+'px']},{duration:650,easing:'cubic-bezier(.45,.05,.2,1)',id:'abre'});});
+      BOX.scrollTop=rol;  /* medir a altura final encurta o conteúdo por um instante e a rolagem pulava para o topo */
       if(!a){const dy=t.getBoundingClientRect().top-BOX.getBoundingClientRect().top-16;if(dy<0)BOX.scrollBy({top:dy,behavior:reduce?'auto':'smooth'});}};
 
     /* ---------- contorno do ingresso: pontos de 5 em 5 px, para o canto poder se curvar ---------- */
