@@ -488,9 +488,9 @@ section{position:relative}
 .brilha::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.6) 50%,transparent 65%) 0 0/250% 100%,#f1e6c8;animation:evBrilho 1.3s linear infinite}
 .alb-pilha .pol.brilha::before{inset:6.5% 7% 20.4%}.alb-pilha .pol .alb-cnt{z-index:2}
 .js .brilha img{opacity:0}
-/* pop-up fechado não é desenhado: as fotos dele (loading="lazy") só baixam quando ele abre */
-.modal:not(.open)>.modal-box{content-visibility:hidden}
-/* álbum no celular: polaroides que voam entre a capa e o lugar da foto (criadas pelo JS só durante a animação) */
+/* pop-up fechado: as fotos que carregam "quando aparecem" (loading=lazy) ficam fora da tela, então só baixam quando ele abre.
+   Não usar content-visibility no pop-up: o primeiro quadro da abertura saía vazio e a tela piscava no celular (04/12/2026) */
+.modal:not(.open) img[loading="lazy"]{display:none!important}
 .gal-voo{position:absolute;inset:0;z-index:3;pointer-events:none}
 .gal-voo div{position:absolute;background:#fff;box-shadow:0 8px 20px rgba(23,58,99,.18);overflow:hidden;contain:layout}
 .gal-voo .fundo{box-shadow:0 2px 6px rgba(23,58,99,.07)}
