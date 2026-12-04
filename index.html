@@ -552,7 +552,8 @@ section{position:relative}
 .ev-tk>*{position:relative;z-index:1}
 .ev-tk>.ev-pele,.ev-tk>.ev-sombra{position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:0;pointer-events:none}
 .ev-sombra{filter:blur(11px);transform:translateY(9px);will-change:transform}.ev-sombra path{fill:#173a63;opacity:.15}
-.ev-pele .p{fill:var(--pp)}.ev-pele .p,.ev-pele .dv{stroke:var(--bd);stroke-width:1;stroke-dasharray:5 4}.ev-pele .dv{fill:none}.ev-pele .q{fill:var(--c)}.ev-pele .lz{opacity:0}.ev-pele .ch{fill:#4b3a12;opacity:0;filter:blur(7px)}
+/* o contorno tracejado é desenhado em duas partes (.c1 parada, .c2 só o canto que se curva com o vento), para os tracinhos não "andarem" */
+.ev-pele .p{fill:var(--pp)}.ev-pele .c1,.ev-pele .c2,.ev-pele .dv{fill:none;stroke:var(--bd);stroke-width:1;stroke-dasharray:5 4}.ev-pele .q{fill:var(--c)}.ev-pele .lz{opacity:0}.ev-pele .ch{fill:#4b3a12;opacity:0;filter:blur(7px)}
 .ev-esq{padding:19px;min-width:0}
 .ev-cartaz{position:relative;width:100%;overflow:hidden;border-radius:12px;box-shadow:0 8px 20px rgba(23,58,99,.16);cursor:zoom-in;background:#f1e6c8;margin:0}.ev-cartaz:focus-visible{outline:3px solid var(--navy);outline-offset:3px}
 .ev-tk .ev-cartaz img.ev-im{display:block;width:100%;height:auto;opacity:0;transition:none}.ev-tk .ev-cartaz.ok img.ev-im{opacity:1;transition:opacity .9s ease}.ev-tk .ev-cartaz.pronto img.ev-im{transition:transform .65s cubic-bezier(.45,.05,.2,1)}
@@ -589,7 +590,7 @@ a.ev-lo .ev-rota:hover,a.ev-lo:active .ev-rota,a.ev-lo:focus-visible .ev-rota{bo
 @keyframes evVento{0%{stroke-dashoffset:100;opacity:0}18%{opacity:.75}52%{stroke-dashoffset:0;opacity:.75}100%{stroke-dashoffset:-100;opacity:0}}
 @keyframes evFolha{0%{opacity:0;transform:none}15%{opacity:.9}50%{transform:translate(-62px,-18px) rotate(-160deg)}80%{opacity:.85;transform:translate(-128px,6px) rotate(-300deg)}100%{opacity:0;transform:translate(-155px,-4px) rotate(-360deg)}}
 @container (max-width:699.98px){
-  .modal-hist .ev-tit .h2{font-size:30px}.ev-tit{padding-bottom:12px}.ev-topo.com-abas{background:none}.ev-abas{width:100%}.ev-abas button{flex:1;padding:10px 6px}
+  .modal-hist .ev-tit .h2{font-size:30px}.ev-tit{padding-bottom:12px}.ev-topo.com-abas{background:linear-gradient(#e6c46f,#e6c46f) 0 100%/100% 2px no-repeat}.ev-abas{width:100%}.ev-abas button{flex:1;padding:10px 6px}
   .ev-cab{margin-bottom:12px}.ev-filt{position:relative;top:auto;margin-top:14px}.ev-cb{width:100%}.ev-pn{width:100%}
   .ev-mes{font-size:21px;margin-top:16px}.ev-mes:first-child{margin-top:6px}
   .ev-tk,.ev-tk.sem-cartaz{grid-template-columns:minmax(0,1fr);width:100%;max-width:460px;justify-self:center}
@@ -2409,7 +2410,7 @@ body.lock{overflow:hidden}
     const cartao=(ev,ps)=>{const on=ev.modalidade==='online',titulo=String(ev.titulo||''),[y,m,d]=ev.data.split('-'),hr=horario(ev.hora_inicio,ev.hora_fim),c=ev.cartaz,k='evg'+(++serie);
       const art=h('article',{class:'ev-tk'+(on?' on':'')+(ps?' ps':'')});
       art.append(svgFixo('<svg class="ev-sombra" aria-hidden="true"><path/></svg>'),
-        svgFixo('<svg class="ev-pele" aria-hidden="true"><defs><radialGradient id="'+k+'" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><ellipse class="ch"/><path class="p"/><path class="q"/><path class="lz" fill="url(#'+k+')"/><path class="dv"/></svg>'));
+        svgFixo('<svg class="ev-pele" aria-hidden="true"><defs><radialGradient id="'+k+'" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><ellipse class="ch"/><path class="p"/><path class="c1"/><path class="c2"/><path class="q"/><path class="lz" fill="url(#'+k+')"/><path class="dv"/></svg>'));
       if(c&&driveOk(c.drive_id)){
         const fig=h('figure',{class:'ev-cartaz',tabindex:0,role:'button','aria-label':'Ampliar cartaz: '+titulo}),im=h('img',{class:'ev-im carregou',loading:'lazy',decoding:'async',alt:String(c.texto_alternativo||('Cartaz: '+titulo))});
         im.referrerPolicy='no-referrer';if(c.largura>0&&c.altura>0){im.setAttribute('width',c.largura);im.setAttribute('height',c.altura);}
@@ -2515,7 +2516,8 @@ body.lock{overflow:hidden}
 
     /* ---------- contorno do ingresso: pontos de 5 em 5 px, para o canto poder se curvar ---------- */
     /* g de -1 a 1: o lado direito, de baixo, se curva inteiro, como papel firme (sem ondinhas) */
-    const traco=(P,f,g)=>'M'+P.map(([x,y])=>{if(g){const s=1-(f.w-x)/f.R,v=(y-f.H*.35)/(f.H*.65);if(s>0&&v>0){const q=s*s*v*v*13*g;x-=q*.35;y-=q;}}return x.toFixed(1)+' '+y.toFixed(1);}).join('L')+'Z';
+    const curva=(x,y,f)=>{const s=1-(f.w-x)/f.R,v=(y-f.H*.35)/(f.H*.65);return s>0&&v>0?s*s*v*v:0;};  /* quanto cada ponto se curva (0 = parado) */
+    const traco=(P,f,g,aberto)=>'M'+P.map(([x,y])=>{if(g){const c=curva(x,y,f);if(c){const q=c*13*g;x-=q*.35;y-=q;}}return x.toFixed(1)+' '+y.toFixed(1);}).join('L')+(aberto?'':'Z');
     const forma=t=>{const w=t.offsetWidth,H=t.offsetHeight,pe=emPe(),r=18,k=12,lat=t.querySelector('.ev-lat'),cart=!!t.querySelector('.ev-esq'),pt=[];
       const ln=(x1,y1,x2,y2)=>{const N=Math.max(1,Math.round(Math.hypot(x2-x1,y2-y1)/5));for(let i=0;i<N;i++)pt.push([x1+(x2-x1)*i/N,y1+(y2-y1)*i/N]);},ar=(x,y,q,a,b)=>{for(let i=0;i<26;i++){const g=(a+(b-a)*i/26)*Math.PI/180;pt.push([x+q*Math.cos(g),y+q*Math.sin(g)]);}};
       const sx=270,sy=t.querySelector('.ev-info').offsetTop,v=cart&&!pe,z=cart&&pe;
@@ -2529,10 +2531,14 @@ body.lock{overflow:hidden}
       const el=t.querySelector('.ev-pele'),q=s=>el.querySelector(s),f={w,H,pe,sy,cart,A,B:pt,R:Math.min(230,H*.62,w*.62),p:q('.p'),q:q('.q'),lz:q('.lz'),ch:q('.ch')};
       q('.dv').setAttribute('d',v?'M'+sx+' '+(k+1)+'V'+(H-k-1):z?'M'+(k+1)+' '+sy+'H'+(w-k-1):'M0 0');
       t.querySelector('.ev-sombra path').setAttribute('d',traco(A,f,0));
+      /* contorno: o trecho que nunca se mexe (.c1, desenhado uma vez) e o do canto (.c2, refeito a cada quadro do vento) */
+      const mexe=A.map(([x,y])=>curva(x,y,f)>0),i0=mexe.indexOf(true),i1=mexe.lastIndexOf(true);f.c2=q('.c2');
+      if(i0<0){q('.c1').setAttribute('d',traco(A,f,0));f.C=[];}
+      else{const a=Math.max(0,i0-1),b=Math.min(A.length-1,i1+1);q('.c1').setAttribute('d',traco([...A.slice(b),...A.slice(0,a+1)],f,0,1));f.C=A.slice(a,b+1);}
       const g=q('radialGradient');g.setAttribute('cx',w-8);g.setAttribute('cy',H-8);g.setAttribute('r',110);
       [['cx',w-52],['cy',H+1],['rx',64],['ry',7]].forEach(([a,x])=>f.ch.setAttribute(a,x));return f;};
     const pinta=(t,g)=>{if(!t.isConnected||!t.offsetHeight)return;let f=t._f;if(!f||f.w!==t.offsetWidth||f.H!==t.offsetHeight||f.pe!==emPe()||f.sy!==t.querySelector('.ev-info').offsetTop||f.cart!==!!t.querySelector('.ev-esq'))f=t._f=forma(t);
-      if(f.g===g)return;f.g=g;const d=traco(f.A,f,g);f.p.setAttribute('d',d);f.q.setAttribute('d',traco(f.B,f,g));f.lz.setAttribute('d',d);f.lz.style.opacity=Math.max(0,g)*.5;f.ch.style.opacity=Math.max(0,g)*.34;};
+      if(f.g===g)return;f.g=g;const d=traco(f.A,f,g);f.p.setAttribute('d',d);f.c2.setAttribute('d',f.C.length?traco(f.C,f,g,1):'M0 0');f.q.setAttribute('d',traco(f.B,f,g));f.lz.setAttribute('d',d);f.lz.style.opacity=Math.max(0,g)*.5;f.ch.style.opacity=Math.max(0,g)*.34;};
     const RO=new ResizeObserver(l=>l.forEach(x=>{if(!x.target._sopra)pinta(x.target,0);}));
 
     /* ---------- vento: duas balançadas que perdem força ---------- */
