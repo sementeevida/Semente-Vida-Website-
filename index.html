@@ -2464,11 +2464,13 @@ body.lock{overflow:hidden}
     const cartazPronto={},preparaCartaz=ev=>{const u=endereco(ev);if(cartazPronto[u]||!celular()||!navigator.canShare)return;cartazPronto[u]=null;
       fetch(u.replace(SITE,'')+'story.jpg').then(r=>r.ok?r.blob():Promise.reject()).then(b=>{cartazPronto[u]=new File([b],fatia(ev.titulo)+'.jpg',{type:'image/jpeg'});}).catch(()=>{delete cartazPronto[u];});};
     const compartilha=async(k,ev,ps)=>{const u=endereco(ev),frase=(ps?'Olha esse evento do Semente e Vida':'Olha só que bacana esse evento que o Semente e Vida irá realizar!')+' 🌱',txt=frase+'\n\n'+u;
-      if(k==='wh')window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank','noopener');
+      /* api.whatsapp.com direto: o wa.me redireciona e, em alguns Android, o emoji 🌱 chegava como "?" */
+      if(k==='wh')window.open('https://api.whatsapp.com/send?text='+encodeURIComponent(txt),'_blank','noopener');
       else if(k==='fb'){/* o Facebook não deixa o site escrever o texto do post: a frase vai copiada para a pessoa colar */
         const c=copia(frase);window.open('https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(u)+'&quote='+encodeURIComponent(frase),'_blank','noopener');if(await c)toast('Frase copiada: é só colar no post 🌱');}
       else if(k==='cp'){/* no celular: a lista de compartilhar do aparelho; no computador: copia o link */
-        if(celular()&&navigator.share){try{await navigator.share({title:String(ev.titulo||''),text:frase,url:u});return;}catch(e){if(e.name==='AbortError')return;}}
+        /* frase e link num texto só, com a linha em branco (com o link separado, cada app junta do seu jeito, e o WhatsApp punha só um espaço) */
+        if(celular()&&navigator.share){try{await navigator.share({title:String(ev.titulo||''),text:txt});return;}catch(e){if(e.name==='AbortError')return;}}
         toast(await copia(u)?'Link do evento copiado 🌱':'Não foi possível copiar automaticamente');}
       else{/* Instagram não aceita link pela internet.
            Celular: o link vai copiado (para a figurinha de link) e o menu do aparelho abre só com a IMAGEM DO STORY (e/<nome>/story.jpg: cartaz + canhoto com o espaço da figurinha de link), sem texto nem link,
