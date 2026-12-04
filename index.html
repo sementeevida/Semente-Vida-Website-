@@ -2071,7 +2071,10 @@ body.lock{overflow:hidden}
       .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).finally(()=>clearTimeout(t));};
   const driveOk=id=>typeof id==='string'&&/^[\w-]{10,200}$/.test(id);
   /* o Drive recusa (erro 429) pedidos que dizem vir de alguns endereços, como localhost: as imagens do Drive vão sempre com referrerPolicy="no-referrer" */
-  const driveUrl=(id,larg)=>'https://drive.google.com/thumbnail?id='+encodeURIComponent(id)+'&sz=w'+(larg||1600);
+  /* imagem do Drive pelo endereço direto do Google (é para onde drive.google.com/thumbnail redireciona; o navegador do Instagram recusa esse redirecionamento) */
+  const driveUrl=(id,larg)=>'https://lh3.googleusercontent.com/d/'+encodeURIComponent(id)+'=w'+(larg||1600);
+  /* reserva: o mesmo arquivo pelo endereço do Drive */
+  const driveVia=(id,larg)=>'https://drive.google.com/thumbnail?id='+encodeURIComponent(id)+'&sz=w'+(larg||1600);
   /* o Drive transforma SVG em PNG, o WebP animado em GIF e o GIF animado em imagem parada: esses ficam sempre com o arquivo local */
   const SO_LOCAL=/\.(svg|webp|gif)$/i;
   /* versão leve (WebP), direto do servidor de imagens do Google, sem o redirecionamento do Drive; se falhar, usar driveUrl */
@@ -2266,7 +2269,7 @@ body.lock{overflow:hidden}
     sbLe('albuns?select=id,titulo,data,capa_id,album_imagens(ordem,legenda,imagem:imagens(id,'+CAMPOS_IMG+'))&album_imagens.order=ordem.asc&order=data.desc,criado_em.desc')
       .then(lista=>{ALBUNS=(Array.isArray(lista)?lista:[]).map(a=>{
           const fotos=(a.album_imagens||[]).filter(x=>x&&x.imagem&&driveOk(x.imagem.drive_id)).sort((x,y)=>(x.ordem||0)-(y.ordem||0))
-            .map(x=>({id:x.imagem.id,mini:leveUrl(x.imagem.drive_id,'w640-rw'),capa:leveUrl(x.imagem.drive_id,'w320-rw'),tira:leveUrl(x.imagem.drive_id,'w160-h160-c-rw'),reserva:driveUrl(x.imagem.drive_id,640),grande:driveUrl(x.imagem.drive_id,1600),alt:String(x.imagem.texto_alternativo||x.legenda||a.titulo||''),baixar:!!x.imagem.pode_baixar}));
+            .map(x=>({id:x.imagem.id,mini:leveUrl(x.imagem.drive_id,'w640-rw'),capa:leveUrl(x.imagem.drive_id,'w320-rw'),tira:leveUrl(x.imagem.drive_id,'w160-h160-c-rw'),reserva:driveVia(x.imagem.drive_id,640),grande:driveUrl(x.imagem.drive_id,1600),alt:String(x.imagem.texto_alternativo||x.legenda||a.titulo||''),baixar:!!x.imagem.pode_baixar}));
           const capa=fotos.find(f=>f.id===a.capa_id)||fotos[0];
           return {titulo:String(a.titulo||''),fotos,pilha:capa?[capa,...fotos.filter(f=>f!==capa)]:[]};}).filter(a=>a.fotos.length);
         monta();})
@@ -2414,8 +2417,10 @@ body.lock{overflow:hidden}
         /* altura do título no cartaz (0 = topo, 1 = base): no celular, o cartaz fechado mostra essa parte */
         const fo=parseFloat(c.foco_titulo);im._foco=fo>=0&&fo<=1?fo:.12;
         im.addEventListener('load',()=>{mede(art);requestAnimationFrame(()=>{fig.classList.add('ok');setTimeout(()=>fig.classList.add('pronto'),1000);});},{once:true});
-        im.addEventListener('error',()=>{fig.parentNode.remove();art.classList.add('sem-cartaz');mede(art);},{once:true});  /* cartaz que não carrega some; o evento continua */
-        im.setAttribute('src',driveUrl(c.drive_id,800));fig.append(im);
+        /* cartaz: primeiro o endereço direto das imagens do Google; se falhar, o do Drive (que redireciona e o navegador do Instagram recusou);
+           se falhar de novo, o cartaz some e o evento continua */
+        im.addEventListener('error',()=>{im.addEventListener('error',()=>{fig.parentNode.remove();art.classList.add('sem-cartaz');mede(art);},{once:true});im.setAttribute('src',driveVia(c.drive_id,800));},{once:true});
+        im.setAttribute('src',leveUrl(c.drive_id,'w800'));fig.append(im);
         const amplia=()=>$('#lightbox')._abre(fig);fig.addEventListener('click',amplia);fig.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();amplia();}});
         art.append(h('div',{class:'ev-esq'},fig));
       }else art.classList.add('sem-cartaz');
@@ -2579,14 +2584,16 @@ body.lock{overflow:hidden}
       nv.forEach((e,j)=>{const a=ev[n+j-1];if(!a||chave(a)!==chave(e))LISTA.append(h('div',{class:'ev-mes ev-novo'},h('span',null,ic('broto'),mesAno(chave(e)))));
         const c=cartao(e,aba==='pass');c.classList.add('ev-novo');LISTA.append(c);RO.observe(c);});
       n+=nv.length;FIM.replaceChildren();if(n<ev.length)FIM.append(h('div',{class:'ev-mais'},ic('broto'),'Carregando mais eventos'));else if(ev.length>POR_VEZ)FIM.append(h('div',{class:'ev-fimz'},'Você viu todos os eventos'));
-      medeTudo();vigia();};
+      medeTudo();vigia();carregaJa();};
     const PE=new IntersectionObserver(l=>{if(!l.some(x=>x.isIntersecting)||esperando||n>=vistos().length||!M.classList.contains('open'))return;esperando=true;const era=LISTA.firstChild;
       setTimeout(()=>{esperando=false;if(era===LISTA.firstChild&&n<vistos().length)mais();PE.unobserve(FIM);PE.observe(FIM);},450);},{root:BOX,rootMargin:'0px 0px 60px 0px'});
     const lista=()=>{RO.disconnect();LISTA.replaceChildren();n=0;const tem=todos().length>0;LISTA.hidden=!tem;VAZIO.hidden=tem;FIM.replaceChildren();if(tem)mais();else linha();PE.unobserve(FIM);PE.observe(FIM);};
     ABAS.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.aba===aba)return;aba=b.dataset.aba;sel.clear();ras.clear();aberto=false;cabecalho();filtro();lista();BOX.scrollTop=0;});
     let largAnt=0;new ResizeObserver(()=>{const w=AREA.clientWidth;if(w!==largAnt){largAnt=w;medeTudo();}}).observe(AREA);
     document.fonts&&document.fonts.ready.then(medeTudo);
-    new MutationObserver(()=>{if(M.classList.contains('open')){medeTudo();setTimeout(()=>{if(!M.classList.contains('open'))return;medeTudo();vigia();PE.unobserve(FIM);PE.observe(FIM);},600);}else fecha();}).observe(M,{attributes:true,attributeFilter:['class']});
+    /* pop-up aberto: os cartazes passam a carregar já, sem esperar o "carregar quando aparecer" (alguns navegadores internos, como o do Instagram, demoram ou não carregam) */
+    const carregaJa=()=>{if(M.classList.contains('open'))LISTA.querySelectorAll('img.ev-im[loading="lazy"]').forEach(i=>{i.loading='eager';});};
+    new MutationObserver(()=>{if(M.classList.contains('open')){carregaJa();medeTudo();setTimeout(()=>{if(!M.classList.contains('open'))return;medeTudo();vigia();PE.unobserve(FIM);PE.observe(FIM);},600);}else fecha();}).observe(M,{attributes:true,attributeFilter:['class']});
 
     const hoje=hojeISO();
     sbLe('eventos?select=id,titulo,data,hora_inicio,hora_fim,modalidade,local,tem_limite,limite_inscricoes,link_inscricao,descricao,cartaz:imagens('+CAMPOS_IMG+',foco_titulo)&order=data.asc,hora_inicio.asc.nullsfirst')
