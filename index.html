@@ -2454,21 +2454,29 @@ body.lock{overflow:hidden}
     const fechaSh=()=>M.querySelectorAll('.ev-pe.mostra').forEach(p=>{p.classList.remove('mostra');p.querySelector('.ev-sh').setAttribute('aria-expanded','false');});
     const copia=async u=>{try{await navigator.clipboard.writeText(u);return true;}catch(e){return false;}};
     const celular=()=>matchMedia('(hover:none)').matches;
-    const compartilha=async(k,ev,ps)=>{const u=endereco(ev),frase=(ps?'Olha esse evento do Semente e Vida':'Olha só que bacana esse evento que o Semente e Vida irá realizar!')+' 🌱',txt=frase+'\n'+u;
+    /* o cartaz é baixado já ao abrir as bolinhas: o celular só abre o menu de compartilhar se for logo depois do toque */
+    const cartazPronto={},preparaCartaz=ev=>{const u=endereco(ev);if(cartazPronto[u]||!celular()||!navigator.canShare)return;cartazPronto[u]=null;
+      fetch(u.replace(SITE,'')+'story.jpg').then(r=>r.ok?r.blob():Promise.reject()).then(b=>{cartazPronto[u]=new File([b],fatia(ev.titulo)+'.jpg',{type:'image/jpeg'});}).catch(()=>{delete cartazPronto[u];});};
+    const compartilha=async(k,ev,ps)=>{const u=endereco(ev),frase=(ps?'Olha esse evento do Semente e Vida':'Olha só que bacana esse evento que o Semente e Vida irá realizar!')+' 🌱',txt=frase+'\n\n'+u;
       if(k==='wh')window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank','noopener');
       else if(k==='fb'){/* o Facebook não deixa o site escrever o texto do post: a frase vai copiada para a pessoa colar */
         const c=copia(frase);window.open('https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(u)+'&quote='+encodeURIComponent(frase),'_blank','noopener');if(await c)toast('Frase copiada: é só colar no post 🌱');}
       else if(k==='cp'){/* no celular: a lista de compartilhar do aparelho; no computador: copia o link */
         if(celular()&&navigator.share){try{await navigator.share({title:String(ev.titulo||''),text:frase,url:u});return;}catch(e){if(e.name==='AbortError')return;}}
         toast(await copia(u)?'Link do evento copiado 🌱':'Não foi possível copiar automaticamente');}
-      else{/* Instagram não aceita link pela internet: o cartaz é salvo no aparelho, a frase e o link vão copiados e o Instagram abre (no celular, o aplicativo) */
-        const c=copia(txt),a=document.createElement('a');a.href=u.replace(SITE,'')+'cartaz.jpg';a.download=fatia(ev.titulo)+'.jpg';document.body.append(a);a.click();a.remove();
-        window.open('https://www.instagram.com/','_blank','noopener');toast(await c?'Cartaz salvo e frase copiada: é só postar no Instagram 🌱':'Cartaz salvo. Não foi possível copiar a frase');}};
+      else{/* Instagram não aceita link pela internet.
+           Celular: o link vai copiado (para a figurinha de link) e o menu do aparelho abre só com a IMAGEM DO STORY (e/<nome>/story.jpg: cartaz + canhoto com o espaço da figurinha de link), sem texto nem link,
+           para aparecerem os apps de foto, como Instagram Stories, Feed e Direct (a lista é do aparelho; o site não consegue filtrar).
+           Sem esse recurso (computador): a imagem do Story é salva, a frase e o link vão copiados e o Instagram abre. */
+        const f=cartazPronto[endereco(ev)];
+        if(celular()&&f&&navigator.canShare&&navigator.canShare({files:[f]})){const c=copia(u);try{await navigator.share({files:[f]});toast(await c?'Link copiado: cole na figurinha de link do Story 🌱':'Cartaz enviado 🌱');}catch(e){if(e.name!=='AbortError')toast('Não foi possível abrir o compartilhamento');}return;}
+        const c=copia(txt),a=document.createElement('a');a.href=u.replace(SITE,'')+'story.jpg';a.download=fatia(ev.titulo)+'.jpg';document.body.append(a);a.click();a.remove();
+        window.open('https://www.instagram.com/','_blank','noopener');toast(await c?'Imagem salva e frase copiada: é só postar no Instagram 🌱':'Imagem salva. Não foi possível copiar a frase');}};
     const rodape=(art,ev,ps,ver)=>{const pe=h('div',{class:'ev-pe'}),sh=h('button',{type:'button',class:'ev-sh','aria-label':'Compartilhar este evento','aria-expanded':'false'}),bol=h('div',{class:'ev-bol'});
       sh.append(svgFixo(ICS.ab),svgFixo(ICS.fx));
       [['cp','Copiar o link do evento'],['fb','Compartilhar no Facebook'],['ig','Compartilhar no Instagram'],['wh','Compartilhar no WhatsApp']].forEach(([k,n],i)=>{const b=h('button',{type:'button',class:k,'aria-label':n,title:n.replace('Compartilhar no ','')});
         b.style.setProperty('--i',4-i);  /* da esquerda para a direita: copiar, Facebook, Instagram, WhatsApp */b.append(svgFixo(k==='wh'?ICO.whats:ICS[k]));b.addEventListener('click',e=>{e.stopPropagation();fechaSh();compartilha(k,ev,ps);});bol.append(b);});
-      sh.addEventListener('click',e=>{e.stopPropagation();const a=!pe.classList.contains('mostra');fechaSh();if(!a)return;pe.classList.add('mostra');sh.setAttribute('aria-expanded','true');
+      sh.addEventListener('click',e=>{e.stopPropagation();const a=!pe.classList.contains('mostra');fechaSh();if(!a)return;pe.classList.add('mostra');sh.setAttribute('aria-expanded','true');preparaCartaz(ev);
         /* abrindo: da mais perto do botão para a mais longe; fechando: o contrário */
         [...bol.children].forEach((b,i)=>b.style.transitionDelay=((3-i)*45)+'ms');});
       pe.append(ver,bol,sh);return pe;};
@@ -2480,7 +2488,9 @@ body.lock{overflow:hidden}
     const encolhe=(el,min,passou)=>{el.style.fontSize='';let z=parseFloat(getComputedStyle(el).fontSize);while(z>min&&passou())el.style.fontSize=(z-=.25)+'px';};
     const mede=t=>{if(!t.isConnected||!t.offsetWidth)return;const pe=emPe(),info=t.querySelector('.ev-info'),co=t.querySelector('.ev-corpo'),ver=t.querySelector('.ev-ver'),fig=t.querySelector('.ev-cartaz'),im=fig&&fig.querySelector('img'),tx=t.querySelector('.ev-lo .tx'),wa=t.querySelector('.ev-wa'),tri=t.querySelector('.ev-tri');
       if(tx)encolhe(tx,9,()=>[...tx.children].some(q=>q.scrollWidth>tx.clientWidth));
-      encolhe(wa,9,()=>wa.scrollWidth>wa.clientWidth||tri.scrollWidth>tri.clientWidth);
+      /* cabe = o conteúdo (ícone + texto) dentro do botão. Não usar scrollWidth: o brilho de vidro (::after) fica fora do botão e conta como se não coubesse */
+      const dentro=()=>{const r=wa.getBoundingClientRect(),c=[...wa.children].map(x=>x.getBoundingClientRect()).filter(x=>x.width);return !c.length||(Math.min(...c.map(x=>x.left))>=r.left+3&&Math.max(...c.map(x=>x.right))<=r.right-3);};
+      encolhe(wa,9,()=>!dentro()||tri.scrollWidth>tri.clientWidth);
       if(t.classList.contains('aberto')){pinta(t,0);return;}
       if(im&&pe){const H=im.offsetHeight,j=fig.offsetHeight;im.style.setProperty('--dy',Math.round(Math.max(0,Math.min(H-j,im._foco*H-j/2)))+'px');}
       t.classList.remove('curta');ver.hidden=false;let curta=!co;
