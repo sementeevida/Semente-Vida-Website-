@@ -516,6 +516,7 @@ section{position:relative}
 /* Eventos (Supabase): ingressos com picote. O contorno (papel, recortes, pontilhado, lateral colorida e sombra) é desenhado em SVG pelo JS.
    Duas formas: deitado (área com 700px ou mais) e em pé (celular e tablet em pé). */
 #m-eventos .modal-box{overflow-x:hidden}
+#m-eventos .modal-close{z-index:7} /* acima do cabeçalho (.ev-cab, z-index 6), que cobria a metade de baixo do X */
 .ev-area{container-type:inline-size}
 .ev-cab{position:relative;z-index:6;margin-bottom:20px}
 .ev-topo{display:flex;justify-content:space-between;align-items:flex-end;gap:0 18px;flex-wrap:wrap}
