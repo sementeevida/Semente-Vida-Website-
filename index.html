@@ -441,9 +441,20 @@ section{position:relative}
 .sv-ic .st path{fill:var(--navy);stroke:var(--navy);stroke-width:5;stroke-linejoin:round;transition:fill .3s,stroke .3s}
 .sv-ic .ico{position:relative;width:28px;height:28px}
 .sv-tx{font-size:13.5px;font-weight:700;color:var(--navy);line-height:1.2;text-align:center}
-.sv-st:hover .sv-ic,.sv-st:focus-visible .sv-ic{transform:translateY(-4px) scale(1.06)}
-.sv-st:hover .sv-ic,.sv-st:focus-visible .sv-ic,.sv-st:active .sv-ic{background:var(--gold,#ecbb4f);color:var(--navy);filter:drop-shadow(0 10px 16px rgba(236,187,79,.6))}
-.sv-ic{position:relative;width:66px;height:66px;border-radius:50%;background:var(--navy);display:grid;place-items:center;color:#fff;filter:drop-shadow(0 8px 12px rgba(23,58,99,.28));transition:transform .35s var(--ease),filter .35s,background .3s}
+/* entrada dos botões: um por vez, da esquerda para a direita, com salto e amarelo; saída da direita para a esquerda, sem salto (classe .mostra pelo JS) */
+.sv-st:nth-child(1){--i:0}.sv-st:nth-child(2){--i:1}.sv-st:nth-child(3){--i:2}.sv-st:nth-child(4){--i:3}
+.sv-ic{opacity:0;transform:scale(.85)}.sv-tx{opacity:0;transition:opacity .35s ease calc((3 - var(--i))*.1s)}
+/* entrada: só o círculo sobe, cresce além do tamanho e assenta, piscando amarelo; o título só aparece. .pronto (JS) tira a animação de entrada depois que ela acaba, para o efeito do mouse funcionar */
+.sobre-estrelas.mostra .sv-ic{opacity:1;transform:none;transition:transform .45s cubic-bezier(.34,1.56,.64,1),filter .35s,background .3s;animation:svSurge .8s var(--ease) backwards,svOuro .9s ease backwards;animation-delay:calc(.25s + var(--i)*.22s)}
+.sobre-estrelas.mostra .sv-tx{opacity:1;transition:opacity .5s ease calc(.4s + var(--i)*.22s)}
+.sobre-estrelas.mostra .sv-st.pronto .sv-ic{animation:none}
+/* mouse em cima (e foco do teclado): sobe e cresce, com um leve passar do ponto, e fica grande e amarela. Ao clicar/tocar: encolhe um pouco, também amarela */
+@media (hover:hover){.sobre-estrelas.mostra .sv-st.pronto:hover .sv-ic{transform:translateY(-6px) scale(1.14);background:var(--gold);color:var(--navy);filter:drop-shadow(0 12px 18px rgba(236,187,79,.6))}}.sobre-estrelas.mostra .sv-st.pronto:focus-visible .sv-ic{transform:translateY(-6px) scale(1.14);background:var(--gold);color:var(--navy);filter:drop-shadow(0 12px 18px rgba(236,187,79,.6))}
+.sobre-estrelas.mostra .sv-st.pronto:active .sv-ic{transform:scale(.94);transition-duration:.12s;filter:drop-shadow(0 10px 16px rgba(236,187,79,.6))}
+@keyframes svSurge{0%{opacity:0;transform:translateY(22px) scale(.6)}45%{opacity:1}60%{transform:translateY(-8px) scale(1.12)}80%{transform:translateY(1px) scale(.97)}100%{opacity:1;transform:none}}
+@keyframes svOuro{0%{background:var(--navy)}25%,60%{background:var(--gold);color:var(--navy);filter:drop-shadow(0 10px 16px rgba(236,187,79,.6))}100%{background:var(--navy)}}
+.sv-st:active .sv-ic{background:var(--gold,#ecbb4f);color:var(--navy);filter:drop-shadow(0 10px 16px rgba(236,187,79,.6))}
+.sv-ic{position:relative;width:66px;height:66px;border-radius:50%;background:var(--navy);display:grid;place-items:center;color:#fff;filter:drop-shadow(0 8px 12px rgba(23,58,99,.28));transition:opacity .35s var(--ease) calc((3 - var(--i))*.1s),transform .35s var(--ease) calc((3 - var(--i))*.1s),filter .35s,background .3s}
 @media (max-width:760px){.sobre-estrelas{margin:62px auto 0;gap:6px}.sv-ic{width:58px;height:58px}.sv-ic .ico{width:24px;height:24px}.sv-tx{font-size:12.5px}}
 .gal-wrap{position:relative;margin-top:20px}
 @media (max-width:760px){.br-pc{display:none}}
@@ -627,12 +638,12 @@ html::-webkit-scrollbar{width:12px}
 html::-webkit-scrollbar-track{background:var(--cream,#f8f4ea)}
 html::-webkit-scrollbar-thumb{background:linear-gradient(#ecbb4f,#d9a134);border-radius:10px;border:2px solid var(--cream,#f8f4ea)}
 html::-webkit-scrollbar-thumb:hover{background:#173a63}
-.modal-box{scrollbar-width:thin;scrollbar-color:#ecbb4f #f3ead7}
-@supports selector(::-webkit-scrollbar){.modal-box{scrollbar-width:auto;scrollbar-color:auto}}
-.modal-box::-webkit-scrollbar{width:8px}
-.modal-box::-webkit-scrollbar-track{background:#f3ead7;border-radius:8px;margin:22px 0}
-.modal-box::-webkit-scrollbar-thumb{background:#ecbb4f;border-radius:8px}
-.modal-box::-webkit-scrollbar-thumb:hover{background:#d9a134}
+.modal-box,.agenda-corpo{scrollbar-width:thin;scrollbar-color:#ecbb4f #f3ead7}
+@supports selector(::-webkit-scrollbar){.modal-box,.agenda-corpo{scrollbar-width:auto;scrollbar-color:auto}}
+.modal-box::-webkit-scrollbar,.agenda-corpo::-webkit-scrollbar{width:8px}
+.modal-box::-webkit-scrollbar-track,.agenda-corpo::-webkit-scrollbar-track{background:#f3ead7;border-radius:8px;margin:22px 0}
+.modal-box::-webkit-scrollbar-thumb,.agenda-corpo::-webkit-scrollbar-thumb{background:#ecbb4f;border-radius:8px}
+.modal-box::-webkit-scrollbar-thumb:hover,.agenda-corpo::-webkit-scrollbar-thumb:hover{background:#d9a134}
 .reflexo-sb{position:fixed;width:8px;border-radius:8px;overflow:hidden;pointer-events:none;z-index:150;opacity:0;transition:opacity .4s}
 .reflexo-sb.on{opacity:1}
 .reflexo-sb::after{content:"";position:absolute;left:0;right:0;height:60%;top:-70%;background:linear-gradient(to bottom,transparent,rgba(255,255,255,.95) 45%,rgba(255,255,255,.5) 55%,transparent);animation:reflexoSb 1.6s ease-in-out infinite}
@@ -998,7 +1009,7 @@ footer .brand-ds img{height:60px;width:auto}
 @media (min-width:561px){.agenda .note{position:relative}.agenda .note::before{content:"";position:absolute;left:0;right:0;top:-4px;border-top:1px dashed #e2d6bd;pointer-events:none}}
 .agenda{overflow:visible;padding:0;max-height:none;margin-top:18px;width:min(790px,100%)}
 .agenda .agenda-corpo{background:linear-gradient(to top,#e9eef4,#dfe6ef);max-height:calc(100vh - 70px);overflow:auto;padding:50px 30px 24px;border-radius:22px}
-.agenda .modal-close{top:44px}
+.agenda .modal-close{top:44px;z-index:5} /* acima do título (.h2, position:relative), que cobria a metade de baixo do X */
 .agenda .h2{position:relative;font-size:30px!important}
 .topo{position:absolute;inset:0 0 auto 0;height:34px;pointer-events:none;z-index:2}
 .topo i{display:none;position:absolute}
@@ -1258,7 +1269,8 @@ body.lock{overflow:hidden}
 @media (prefers-reduced-motion:reduce){
   .rv-leaf{opacity:1;translate:none}
   *,*::before,*::after{animation-duration:.001s!important;animation-iteration-count:1!important;transition-duration:.001s!important}
-  .reveal,.reveal-l,.reveal-r{opacity:1;transform:none}
+  .reveal,.reveal-l,.reveal-r,.sv-ic,.sv-tx{opacity:1;transform:none}
+  .sobre-estrelas .sv-ic{animation:none!important}
 }
 </style>
 </head>
@@ -1861,6 +1873,9 @@ body.lock{overflow:hidden}
   /* Revelar ao rolar */
   const ro=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('in');else if(e.boundingClientRect.top>0)e.target.classList.remove('in');}),{threshold:.15});
   $$('.reveal,.reveal-l,.reveal-r,.rv-leaf').forEach(el=>ro.observe(el));
+  /* botões do Sobre nós: aparecem quando a fileira está bem à vista; somem ao rolar de volta para cima */
+  {const se=$('.sobre-estrelas');if(se)new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)se.classList.add('mostra');else if(e.boundingClientRect.top>0){se.classList.remove('mostra');se.querySelectorAll('.pronto').forEach(b=>b.classList.remove('pronto'));}}),{threshold:.6}).observe(se);
+    se.addEventListener('animationend',e=>{if(e.animationName==='svSurge')e.target.closest('.sv-st').classList.add('pronto');});}
 
   /* Menu mobile */
   const drawer=$('#drawer'), burger=$('#burger');
