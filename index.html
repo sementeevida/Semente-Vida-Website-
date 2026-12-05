@@ -660,6 +660,10 @@ html::-webkit-scrollbar-thumb:hover{background:#173a63}
    dobrada em três, em 3D), .recado-svg (bolso, aba fechada, selo e texto), botão invisível sobre o envelope e o X */
 .recado{position:fixed;inset:0;z-index:2100;background:rgba(10,24,44,.88);overflow:hidden;touch-action:none;cursor:pointer}  /* mesmo fundo escuro da foto ampliada */
 .recado[hidden]{display:none}
+/* enquanto o recado está aberto, as animações sem fim do site por trás ficam paradas (pesavam no celular fraco; quase não se veem pelo fundo
+   escuro). A abertura (.hero) continua, para a entrada do logo e dos botões acontecer normalmente; nela só param o zoom lento da foto e a onda */
+body.recado-aberto :not(.recado,.recado *,#lightbox,#lightbox *,.hero,.hero *),body.recado-aberto :not(.recado,.recado *,#lightbox,#lightbox *,.hero,.hero *)::before,
+body.recado-aberto :not(.recado,.recado *,#lightbox,#lightbox *,.hero,.hero *)::after,body.recado-aberto .hero-photo img,body.recado-aberto .hero-wave *{animation-play-state:paused!important}
 .recado-svg{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible}
 .recado-carta{position:absolute;visibility:hidden;perspective:1800px;transform-origin:50% 50%;filter:drop-shadow(0 18px 34px rgba(0,0,0,.38));pointer-events:none}
 .rc-painel{position:absolute;left:0;width:100%;transform-style:preserve-3d}
@@ -2669,7 +2673,7 @@ body.lock{overflow:hidden}
       it.w=w;it.pt.setAttribute('width',w);it.pt.setAttribute('height',h);it.el.setAttribute('cx',w/2);it.el.setAttribute('cy',h/2);it.el.setAttribute('rx',1/sx);it.el.setAttribute('ry',1/sy);
       const flip=/matrix\(1, 0, 0, -1|scaleY\(-1\)/.test(getComputedStyle(it.sv).transform+it.sv.style.transform);
       it.oy=(((flip?-(r.bottom+scrollY):(r.top+scrollY))%4)+4)%4/sy;it.ox=((r.left%4)+4)%4/sx;});
-    const passo=()=>{itens.forEach(it=>{if(!it.w)return;const m=new DOMMatrixReadOnly(getComputedStyle(it.g).transform);it.pt.setAttribute('patternTransform',`translate(${-m.e-it.ox} ${-it.oy})`);});requestAnimationFrame(passo);};
+    const passo=()=>{if(!document.body.classList.contains('recado-aberto'))itens.forEach(it=>{if(!it.w)return;const m=new DOMMatrixReadOnly(getComputedStyle(it.g).transform);it.pt.setAttribute('patternTransform',`translate(${-m.e-it.ox} ${-it.oy})`);});requestAnimationFrame(passo);};
     if(itens.length){mede();addEventListener('resize',mede);addEventListener('load',mede);requestAnimationFrame(passo);}
   }
 
@@ -2787,6 +2791,7 @@ body.lock{overflow:hidden}
       // dobrada ao meio: aviãozinho de perfil, bico para cima
       [{p:[[0,-85],[3,62],[1,92],[-1,92],[-3,62],[0,-85]],so:1,v:1},{p:[[0,-85],[-6,-12],[-3,8]],so:0,v:1},{p:[[0,-85],[4,-12],[2,8]],so:0,v:1},{p:[[0,-85],[-3,62],[-50,80]],so:1,v:1},{p:[[0,-85],[3,62],[30,84]],so:1,v:0}]
     ];
+    if(cfg.imagem)E[3][4].v=1;  /* recado: depois de dobrado, a asa de baixo mostra o lado de dentro da folha, não o cartaz */
     const caixa=cfg.caixa||form.parentElement,W=cfg.W||caixa.clientWidth,H=cfg.H||caixa.clientHeight;
     const ew=cfg.s0?Math.min(1,.95*1.8/cfg.s0):1,ES=cfg.estrela||1;  /* ew: compensa a escala grande (traço, tremido, hachura) */
     const svg=el('svg',{class:'aviaozinho','aria-hidden':'true',width:W,height:H,viewBox:`0 0 ${W} ${H}`});
@@ -2816,12 +2821,22 @@ body.lock{overflow:hidden}
     const dobra=t=>t<=0?0:t>=1?1:quique(io(t));
     const bump=(ms,a,dur)=>{const u=(ms-a)/dur;return u>0&&u<1?Math.sin(Math.PI*u)*(1-u):0;};
 
-    const desenha=(k,t,sem)=>{const A=E[k],B=E[k+1];partes.forEach((pt,i)=>{
-      const pts=A[i].p.map((q,j)=>[mix(q[0],B[i].p[j][0],t),mix(q[1],B[i].p[j][1],t)]);
+    /* nas duas primeiras dobras, assim que a dobra começa, o corpo já fica no formato dobrado (a linha da dobra não anda):
+       senão, no meio da dobra, o corpo passava da linha da dobra e a frente da folha (o cartaz, no recado) aparecia nos cantos de cima */
+    /* a 1ª aba (1 e 2), depois de dobrada, fica por cima do pedaço que vai ser a 2ª aba (3 e 4): é desenhada por último na 1ª dobra e
+       até a metade da 2ª (antes, a 2ª aba com o cartaz cobria parte dela e o cartaz aparecia dos lados). Na 2ª dobra, a aba que levanta leva
+       junto o pedaço da 1ª aba que está sobre ela: até a metade, a 1ª aba acompanha o canto da aba que levanta; depois, só fica o pedaço
+       que não dobra, por baixo da 2ª aba */
+    const grupo=i=>partes[i].f.parentNode;let emCima=false;
+    const desenha=(k,t,sem)=>{const A=E[k],B=E[k+1],dobrando=k<2&&t>0,lv=k===1&&t>0&&t<.5,ec=k===0||(k===1&&t<.5);
+      if(ec!==emCima){emCima=ec;(ec?[1,2]:[3,4]).forEach(i=>voo.appendChild(grupo(i)));}
+      const meio=(i,j)=>[mix(A[i].p[j][0],B[i].p[j][0],t),mix(A[i].p[j][1],B[i].p[j][1],t)];
+      partes.forEach((pt,i)=>{
+      const pts=dobrando&&i===0?B[0].p:k===1&&dobrando&&(i===1||i===2)?(lv?[B[i].p[0],B[i].p[1],B[i].p[2],meio(i+2,1)]:B[i].p):A[i].p.map((q,j)=>meio(i,j));
       const d='M'+pts.map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join('L')+'Z',v=t<.5?A[i].v:B[i].v;
       pt.f.setAttribute('d',d);pt.f.setAttribute('fill',v?'#deecf8':(cfg.imagem?'url(#svRecadoImg)':'#fffdf8'));
       pt.h.setAttribute('d',d);pt.h.setAttribute('opacity',v?'.9':'0');
-      pt.c.setAttribute('opacity',Math.max(0,Math.min(1,mix(A[i].so,B[i].so,t))).toFixed(2));
+      pt.c.setAttribute('opacity',(dobrando?Math.max(A[i].so,B[i].so):Math.max(0,Math.min(1,mix(A[i].so,B[i].so,t)))).toFixed(2));  /* a aba que dobra já tem contorno: ele fecha a borda de cima */
       pt.c1.setAttribute('d',rabisco(pts,sem*31+i*7,1.5*ew,true,ew));pt.c2.setAttribute('d',rabisco(pts,sem*31+i*7+500,2*ew,true,ew));});};
 
     // caminho do voo (curva suave que passa por estes pontos): sai para a direita, faz uma pirueta e some no alto
@@ -2922,7 +2937,8 @@ body.lock{overflow:hidden}
     /* cada forma: cor de fundo + hachura + contorno duplo rabiscado (o segundo, mais claro) */
     const forma=(pai,cor,hid,tr)=>{const g=el('g',{},pai),f=el('path',{fill:cor},g),h=el('path',{fill:`url(#${hid})`,filter:'url(#lapisCor)',opacity:'.8'},g),
         c=el('g',{filter:'url(#lapisLeve)',fill:'none',stroke:tr||TRACO,'stroke-linecap':'round','stroke-linejoin':'round'},g),c1=el('path',{'stroke-width':'2.4'},c),c2=el('path',{'stroke-width':'1.2',opacity:'.5'},c);
-      return {g,set(pts,sem){const d='M'+pts.map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join('L')+'Z';f.setAttribute('d',d);h.setAttribute('d',d);c1.setAttribute('d',rabisco(pts,sem,1.6));c2.setAttribute('d',rabisco(pts,sem+500,2.2));}};};
+      let ult='';  /* só redesenha quando o rabisco ou a forma mudam (a cada 110ms), não a cada quadro */
+      return {g,set(pts,sem){const k=sem+':'+pts.join();if(k===ult)return;ult=k;const d='M'+pts.map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join('L')+'Z';f.setAttribute('d',d);h.setAttribute('d',d);c1.setAttribute('d',rabisco(pts,sem,1.6));c2.setAttribute('d',rabisco(pts,sem+500,2.2));}};};
     const dentro=forma(gT,'#f3dfb4','rcH3'),abaT=forma(gT,'#f7e4bd','rcH3');  /* atrás da carta: fundo do envelope e aba já aberta */
     const bolso=forma(gF,'#fff1d2','rcH1'),abaF=forma(gF,'#ffe9bf','rcH2'),selo=forma(gF,'#ec5f84','rcH2','#a8324f');
     const txt=el('g',{filter:'url(#lapisLeve)',transform:'rotate(-2)'},gF);
@@ -2943,8 +2959,9 @@ body.lock{overflow:hidden}
         const fr=document.createElement('div');fr.className='rc-face rc-frente';Object.assign(fr.style,{backgroundImage:`url("${RECADO.img}")`,backgroundSize:`${R.w}px ${R.h}px`,backgroundPosition:`0 ${-pos}px`});p.appendChild(fr);
         if(verso){const v=document.createElement('div');v.className='rc-face rc-verso';p.appendChild(v);}carta.appendChild(p);return p;};
       painel('rc-meio',a,b-a,a,false);cima=painel('rc-cima',0,a,0,true);baixo=painel('rc-baixo',b,R.h-b,b,true);P1=null;};
+    let tam='';
     const quadro=agora=>{const g=geo(),t=agora-t0,sem=reduce?1:Math.floor(t/110);
-      [tras,frente].forEach(s=>{s.setAttribute('width',g.W);s.setAttribute('height',g.H);s.setAttribute('viewBox',`0 0 ${g.W} ${g.H}`);});
+      if(tam!==g.W+'x'+g.H){tam=g.W+'x'+g.H;[tras,frente].forEach(s=>{s.setAttribute('width',g.W);s.setAttribute('height',g.H);s.setAttribute('viewBox',`0 0 ${g.W} ${g.H}`);});}
       let bob=reduce?0:Math.sin(t/800)*9,rot=reduce?0:Math.sin(t/1150)*2.2,desce=0,opEnv=1,tip=30,ly=10,verCarta=false,corOp=1,A1=-180,A2=180,u4=0,opDica=reduce?1:.6+.4*Math.sin(t/420);
       if(fase==='entrando'){const u=Math.min(1,t/900);desce=-(1-quique(u))*g.H*.6;if(u>=1)fase='flutuando';}
       if(fase==='abrindo'){const ms=agora-tc,f=(a,b)=>Math.max(0,Math.min(1,(ms-a)/(b-a))),calma=1-io(f(0,300));
@@ -2969,7 +2986,7 @@ body.lock{overflow:hidden}
         cima.style.transform=`translateZ(${(2*Math.abs(A1)/180).toFixed(2)}px) rotateX(${A1.toFixed(1)}deg)`;
         baixo.style.transform=`translateZ(${(Math.abs(A2)/180).toFixed(2)}px) rotateX(${A2.toFixed(1)}deg)`;}
       raf=requestAnimationFrame(quadro);};
-    const acaba=()=>{cancelAnimationFrame(raf);fase='fim';ov.remove();document.removeEventListener('keydown',esc,true);document.body.classList.remove('lock');
+    const acaba=()=>{cancelAnimationFrame(raf);fase='fim';ov.remove();document.removeEventListener('keydown',esc,true);document.body.classList.remove('lock','recado-aberto');
       focoAntes&&focoAntes.isConnected&&focoAntes.focus&&focoAntes.focus({preventScroll:true});};
     /* fechar antes de a foto aparecer: o envelope só some */
     const fechaRapido=()=>{if(fase!=='entrando'&&fase!=='flutuando'&&fase!=='abrindo')return;fase='fechando';
@@ -2988,8 +3005,10 @@ body.lock{overflow:hidden}
     abrir.addEventListener('click',()=>{if(fase!=='entrando'&&fase!=='flutuando')return;
       if(reduce){entrega();return;}
       fase='abrindo';tc=performance.now();montaCarta();abrir.style.display='none';bx.focus({preventScroll:true,focusVisible:false});});
-    ov.addEventListener('click',e=>{if(e.target===abrir)return;fechaRapido();});  /* X ou fora do envelope */
-    setTimeout(()=>{focoAntes=document.activeElement;document.body.appendChild(ov);document.body.classList.add('lock');document.addEventListener('keydown',esc,true);
+    ov.addEventListener('click',e=>{if(e.target===abrir)return;
+      if(fase==='abrindo'&&!bx.contains(e.target)){entrega();return;}  /* outro toque durante a abertura: pula direto para a carta aberta */
+      fechaRapido();});  /* X ou fora do envelope */
+    setTimeout(()=>{focoAntes=document.activeElement;document.body.appendChild(ov);document.body.classList.add('lock','recado-aberto');document.addEventListener('keydown',esc,true);
       if(!reduce)ov.animate([{opacity:0},{opacity:1}],{duration:350});
       t0=performance.now();raf=requestAnimationFrame(quadro);abrir.focus({preventScroll:true,focusVisible:false});},500);  /* foco sem a moldura de teclado (aparece se a pessoa usar o Tab) */
    }}
@@ -3009,7 +3028,7 @@ body.lock{overflow:hidden}
     let visible=true;new IntersectionObserver(e=>visible=e[0].isIntersecting).observe(canvas);
     const sparkle=(x,y,r,a)=>{ctx.strokeStyle=`rgba(255,240,200,${a})`;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x-r*4,y);ctx.lineTo(x+r*4,y);ctx.moveTo(x,y-r*4);ctx.lineTo(x,y+r*4);ctx.stroke();};
     const draw=t=>{
-      if(visible){ctx.clearRect(0,0,w,h);
+      if(visible&&!document.body.classList.contains('recado-aberto')){ctx.clearRect(0,0,w,h);
         for(const s of stars){
           const k=Math.sin(t/1000*s.s+s.p);let a=.08+.92*(k*k);  /* acende e apaga */
           if(mob){const f=Math.max(0,Math.min(1,(h*.68-s.y)/(h*.24)));if(f<=0)continue;a*=f;}  /* celular: some de cima para baixo */
@@ -3040,7 +3059,7 @@ body.lock{overflow:hidden}
       f=Array.from({length:Math.max(6,Math.round((c._x1-c._x0)/40))},()=>({x:c._x0+Math.random()*(c._x1-c._x0),y:h*(.35+Math.random()*.5),a:Math.random()*6.28,v:.2+Math.random()*.4,p:Math.random()*6.28}));};
     resize();addEventListener('resize',resize);setTimeout(()=>resize(true),1700);
     let visible=true;new IntersectionObserver(e=>visible=e[0].isIntersecting).observe(c);
-    const loop=t=>{if(visible){ctx.clearRect(0,0,w,h);
+    const loop=t=>{if(visible&&!document.body.classList.contains('recado-aberto')){ctx.clearRect(0,0,w,h);
       for(const p of f){p.a+=(Math.random()-.5)*.2;p.x+=Math.cos(p.a)*p.v;p.y+=Math.sin(p.a)*p.v*.6;
         if(p.x<c._x0){p.x=c._x0;p.a=Math.PI-p.a;}if(p.x>c._x1){p.x=c._x1;p.a=Math.PI-p.a;}if(p.y<h*.25||p.y>h*.9)p.a=-p.a;
         const al=.25+.75*Math.max(0,Math.sin(t/700+p.p)),g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,9);
@@ -3065,12 +3084,13 @@ body.lock{overflow:hidden}
    /* perto do fim: abaixa devagar; no fim: recomeça subindo devagar */
    audio.addEventListener('timeupdate',()=>{if(!querTocar||saindo||!audio.duration)return;if(audio.duration-audio.currentTime<=SAI/1000){saindo=true;rampa(0,Math.max(300,(audio.duration-audio.currentTime)*1000-80));}});
    audio.addEventListener('ended',()=>{saindo=false;if(!querTocar)return;audio.currentTime=0;if(gain)gain.gain.value=0;else audio.volume=0;audio.play().then(()=>rampa(VOL,ENTRA)).catch(()=>{});});
-   let barras=[];
-   const monta=()=>{barras=players.map(p=>{const box=p.querySelector('.pl-bars');const W=Math.floor(box.getBoundingClientRect().width);if(!W)return [...box.children];
+   let barras=[],quietas=false;  /* quietas: música parada e barras já baixas, não mexe nelas a cada quadro */
+   const monta=()=>{quietas=false;barras=players.map(p=>{const box=p.querySelector('.pl-bars');const W=Math.floor(box.getBoundingClientRect().width);if(!W)return [...box.children];
        const g=3,bw=2,n=Math.max(4,Math.floor((W+g)/(bw+g)));const sobra=W-(n*bw+(n-1)*g);box.style.paddingLeft=Math.floor(sobra/2)+'px';
        if(box.children.length!==n)box.innerHTML='<i></i>'.repeat(n);return [...box.children];});};
    monta();addEventListener('resize',monta);setTimeout(monta,600);
    const anima=t=>{if(tocando&&an)an.getByteFrequencyData(data);
+     if(tocando)quietas=false;else if(quietas){requestAnimationFrame(anima);return;}else quietas=true;
      barras.forEach(bs=>{const n=bs.length;bs.forEach((b,i)=>{let v;
        if(tocando&&an){const idx=Math.min(data.length-1,Math.floor(1+i*(data.length*.55)/n));v=data[idx]/255;}
        else if(tocando){v=.35+.3*Math.sin(t/220+i*1.3);}else v=0;
@@ -3083,7 +3103,7 @@ body.lock{overflow:hidden}
     const resize=()=>{const r=c.getBoundingClientRect();if(!r.width)return;w=r.width;h=r.height;c.width=w*dpr;c.height=h*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
       f=Array.from({length:Math.max(7,Math.round(w*h/6500))},()=>({x:Math.random()*w,y:Math.random()*h,a:Math.random()*6.28,v:.18+Math.random()*.35,p:Math.random()*6.28}));};
     new IntersectionObserver(e=>{vis=e[0].isIntersecting;if(vis)resize();}).observe(c);addEventListener('resize',resize);
-    const loop=t=>{if(vis&&w){ctx.clearRect(0,0,w,h);
+    const loop=t=>{if(vis&&w&&!document.body.classList.contains('recado-aberto')){ctx.clearRect(0,0,w,h);
       for(const p of f){p.a+=(Math.random()-.5)*.2;p.x+=Math.cos(p.a)*p.v;p.y+=Math.sin(p.a)*p.v*.7;
         if(p.x<8||p.x>w-8)p.a=Math.PI-p.a;if(p.y<8||p.y>h-8)p.a=-p.a;p.x=Math.min(w-8,Math.max(8,p.x));p.y=Math.min(h-8,Math.max(8,p.y));
         const al=.25+.75*Math.max(0,Math.sin(t/700+p.p)),g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,9);
