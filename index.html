@@ -638,12 +638,15 @@ html::-webkit-scrollbar{width:12px}
 html::-webkit-scrollbar-track{background:var(--cream,#f8f4ea)}
 html::-webkit-scrollbar-thumb{background:linear-gradient(#ecbb4f,#d9a134);border-radius:10px;border:2px solid var(--cream,#f8f4ea)}
 html::-webkit-scrollbar-thumb:hover{background:#173a63}
-.modal-box,.agenda-corpo{scrollbar-width:thin;scrollbar-color:#ecbb4f #f3ead7}
-@supports selector(::-webkit-scrollbar){.modal-box,.agenda-corpo{scrollbar-width:auto;scrollbar-color:auto}}
-.modal-box::-webkit-scrollbar,.agenda-corpo::-webkit-scrollbar{width:8px}
-.modal-box::-webkit-scrollbar-track,.agenda-corpo::-webkit-scrollbar-track{background:#f3ead7;border-radius:8px;margin:22px 0}
-.modal-box::-webkit-scrollbar-thumb,.agenda-corpo::-webkit-scrollbar-thumb{background:#ecbb4f;border-radius:8px}
-.modal-box::-webkit-scrollbar-thumb:hover,.agenda-corpo::-webkit-scrollbar-thumb:hover{background:#d9a134}
+.modal-box{scrollbar-width:thin;scrollbar-color:#ecbb4f #f3ead7}
+@supports selector(::-webkit-scrollbar){.modal-box{scrollbar-width:auto;scrollbar-color:auto}}
+.modal-box::-webkit-scrollbar{width:8px}
+.modal-box::-webkit-scrollbar-track{background:#f3ead7;border-radius:8px;margin:22px 0}
+.modal-box::-webkit-scrollbar-thumb{background:#ecbb4f;border-radius:8px}
+.modal-box::-webkit-scrollbar-thumb:hover{background:#d9a134}
+/* horários: barra amarela só com mouse. No celular fica a barra do aparelho, que não ocupa espaço (a amarela ocupava 8px e, com a lista no limite da tela, ficava aparecendo e sumindo) */
+@media (hover:hover) and (pointer:fine){.agenda-corpo{scrollbar-width:thin;scrollbar-color:#ecbb4f #f3ead7}@supports selector(::-webkit-scrollbar){.agenda-corpo{scrollbar-width:auto;scrollbar-color:auto}}
+  .agenda-corpo::-webkit-scrollbar{width:8px}.agenda-corpo::-webkit-scrollbar-track{background:#f3ead7;border-radius:8px;margin:22px 0}.agenda-corpo::-webkit-scrollbar-thumb{background:#ecbb4f;border-radius:8px}.agenda-corpo::-webkit-scrollbar-thumb:hover{background:#d9a134}}
 .reflexo-sb{position:fixed;width:8px;border-radius:8px;overflow:hidden;pointer-events:none;z-index:150;opacity:0;transition:opacity .4s}
 .reflexo-sb.on{opacity:1}
 .reflexo-sb::after{content:"";position:absolute;left:0;right:0;height:60%;top:-70%;background:linear-gradient(to bottom,transparent,rgba(255,255,255,.95) 45%,rgba(255,255,255,.5) 55%,transparent);animation:reflexoSb 1.6s ease-in-out infinite}
@@ -1135,7 +1138,7 @@ footer .brand-ds img{height:60px;width:auto}
   .agenda{margin-top:6px}
   .estrela-dia{width:32px;height:32px}.hours.semana li{gap:10px;font-size:13px;align-items:center;padding:3px 0;grid-template-columns:32px minmax(0,1fr)}
   .hours.semana li.vazio-li{align-items:center;padding:1px 0}
-  .agenda .agenda-corpo{padding:40px 12px 12px;padding-top:32px;max-height:calc(100vh - 18px);padding-bottom:6px}
+  .agenda .agenda-corpo{padding:40px 12px 12px;padding-top:32px;max-height:calc(100vh - 18px);max-height:calc(100dvh - 18px);padding-bottom:6px}
 }
 @media (max-width:400px){
   .at .acts.com-btn .md{font-size:0;gap:0;padding:3px 5px}
@@ -1873,6 +1876,10 @@ body.lock{overflow:hidden}
   /* Revelar ao rolar */
   const ro=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('in');else if(e.boundingClientRect.top>0)e.target.classList.remove('in');}),{threshold:.15});
   $$('.reveal,.reveal-l,.reveal-r,.rv-leaf').forEach(el=>ro.observe(el));
+  /* horários no celular: se a lista passar um pouco da altura da tela, diminui tudo por igual (zoom, até 80%) para caber sem rolar */
+  {const M=$('#m-hours'),C=M&&M.querySelector('.agenda-corpo');if(C){const cabe=()=>{C.style.zoom='';C.style.maxHeight='';if(!M.classList.contains('open')||innerWidth>560)return;const A=C.clientHeight;if(C.scrollHeight<=A+1)return;
+    for(let z=.98;z>=.8;z-=.02){C.style.zoom=z;C.style.maxHeight=(A/z)+'px';if(C.scrollHeight<=C.clientHeight+1)break;}};
+    new MutationObserver(cabe).observe(M,{attributes:true,attributeFilter:['class']});addEventListener('resize',()=>requestAnimationFrame(cabe));}}
   /* botões do Sobre nós: aparecem quando a fileira está bem à vista; somem ao rolar de volta para cima */
   {const se=$('.sobre-estrelas');if(se)new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)se.classList.add('mostra');else if(e.boundingClientRect.top>0){se.classList.remove('mostra');se.querySelectorAll('.pronto').forEach(b=>b.classList.remove('pronto'));}}),{threshold:.6}).observe(se);
     se.addEventListener('animationend',e=>{if(e.animationName==='svSurge')e.target.closest('.sv-st').classList.add('pronto');});}
