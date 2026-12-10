@@ -2459,7 +2459,7 @@ body.lock{overflow:hidden}
       else if(ins)bt=h('a',{class:'ev-wa',href:ins,...fora},ic('inscricao'),h('span',null,'Quero me inscrever!'));
       else bt=h('a',{class:'ev-wa',href:WA_EV+encodeURIComponent('Olá! Gostaria de participar do evento *'+titulo.trim()+'*, que vai acontecer no dia *'+d+'/'+m+'/'+y+'*'+(hr?', no horário *'+hr+'*':'')+'. Vocês podem me explicar como faço para participar?'),...fora},ic('whats'),h('span',null,'Quero participar!'));
       tri.append(h('div',{class:'z'},bt));
-      const info=h('div',{class:'ev-info'},h('h3',{class:'ev-t'},titulo),tri);
+      const info=h('div',{class:'ev-info'},h('h3',{class:'ev-t'},...(m=>m?[m[1],h('br'),m[2]]:[titulo])(/^(.{2,60}?:)\s+(\S.*)$/.exec(titulo))),tri);
       /* local: rua e número em cima; bairro, cidade e estado embaixo. Só endereço físico de evento futuro abre a rota */
       const lo=on?'Pela internet':String(ev.local||'').trim();
       if(lo){const pt=on?[lo]:lo.split(/,\s*/),tx=h('span',{class:'tx'},h('span',null,pt.slice(0,2).join(', ')),pt.length>2?h('span',null,pt.slice(2).join(', ')):null),rota=on?null:h('span',{class:'ev-rota'},ic('rota'),h('b',null,'Rota'));
