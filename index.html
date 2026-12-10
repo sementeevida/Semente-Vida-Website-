@@ -588,7 +588,7 @@ a.ev-lo .ev-rota:hover,a.ev-lo:active .ev-rota,a.ev-lo:focus-visible .ev-rota{bo
 /* texto que se apaga até "Ver detalhes" */
 @property --ev-f{syntax:'<length>';inherits:false;initial-value:0px}
 .ev-corpo{overflow:hidden;margin-top:11px;--ev-f:0px;-webkit-mask:linear-gradient(#000 calc(100% - var(--ev-f)),transparent);mask:linear-gradient(#000 calc(100% - var(--ev-f)),transparent);transition:--ev-f .6s ease}.ev-tk:not(.aberto):not(.curta) .ev-corpo{--ev-f:68px}
-.modal-hist .ev-d p{color:var(--muted);margin:0 0 9px;line-height:1.55;font-size:15px}.modal-hist .ev-d p:last-child{margin:0}.ev-d b{color:var(--navy)}
+.modal-hist .ev-d p{color:var(--muted);margin:0 0 9px;line-height:1.55;font-size:15px}.modal-hist .ev-d p:last-child{margin:0}.ev-d b{color:var(--navy)}.ev-d b.ev-rot{display:block;font-size:11.5px;font-weight:800;letter-spacing:.1em;color:#7a5a16;text-transform:uppercase;margin-bottom:1px}.ev-d mark.ev-mk{background:linear-gradient(transparent 58%,rgba(236,187,79,.55) 58%);color:var(--navy);font-weight:600;padding:0 1px}.ps .ev-d mark.ev-mk{color:#5c430f}
 .ev-ver{font:800 13.5px var(--sans);color:#0e2747;background:var(--gold);border-radius:99px;padding:9px 18px;display:inline-flex;gap:8px;align-items:center;align-self:flex-start;margin-top:12px;transition:box-shadow .25s}.ev-ver svg{width:14px;height:14px;transition:transform .5s}.aberto .ev-ver svg{transform:rotate(180deg)}.ev-ver:hover,.ev-ver:active,.ev-ver:focus-visible{box-shadow:0 8px 22px rgba(217,161,52,.6)}.ev-ver[hidden]{display:none}
 /* eventos passados: tudo amarelado */
 .ev-tk.ps{--pp:#f9e9bb;--bd:#cfa94a;--c:#dfb853}.ps .ev-lat{color:#4a3608}.ps .ev-t,.ps .ev-tri b,.ps .ev-d b,.ps .ev-lo .tx span:first-child{color:#5c430f}.modal-hist .ps .ev-d p,.ps .ev-lo,.ps .ev-vagas{color:#6f5621}.ps .ev-tri small{color:#7a5a16}.ps .ev-lo>svg,.ps .ev-vagas svg{color:#b5862a}.ps .ev-ver{background:#ecd48f;color:#5c430f}
@@ -2467,7 +2467,8 @@ body.lock{overflow:hidden}
       if(ev.tem_limite&&ev.limite_inscricoes>0)info.append(h('div',{class:'ev-vagas'},ic('vagas'),'Vagas limitadas: '+ev.limite_inscricoes+' inscrições'));
       /* descrição: cada linha é um parágrafo; o começo até os dois-pontos ("Traga também:") fica em negrito */
       const linhas=String(ev.descricao||'').split(/[\r\n]+/).map(x=>x.trim()).filter(Boolean),corpo=h('div',{class:'ev-d'});
-      linhas.forEach(t=>{const x=/^([^:.!?]{2,45}:)\s+(.+)$/.exec(t);corpo.append(x?h('p',null,h('b',null,x[1]),' '+x[2]):h('p',null,t));});
+      const rico=t=>String(t).split(/(\*\*[^*]+\*\*|==[^=]+==)/).filter(Boolean).map(x=>/^\*\*[^*]+\*\*$/.test(x)?h('b',null,x.slice(2,-2)):/^==[^=]+==$/.test(x)?h('mark',{class:'ev-mk'},x.slice(2,-2)):x);  /* **negrito** e ==marca-texto== na descrição; texto vindo do banco entra só como texto */
+      linhas.forEach(t=>{const x=/^([^:.!?*=]{2,45}:)\s+(.+)$/.exec(t);corpo.append(x?h('p',null,h('b',{class:'ev-rot'},x[1]),' ',...rico(x[2].replace(/^([^\p{L}\p{N}]*)(\p{Ll})/u,(m,q,l)=>q+l.toUpperCase()))):h('p',null,...rico(t)));});
       const ver=h('button',{type:'button',class:'ev-ver','aria-expanded':'false'},h('span',null,'Ver detalhes'),ic('seta'));
       if(linhas.length)info.append(h('div',{class:'ev-corpo'},corpo));
       info.append(rodape(art,ev,ps,ver));ver.addEventListener('click',()=>alterna(art,ver));art.dataset.id=String(ev.id||'');
