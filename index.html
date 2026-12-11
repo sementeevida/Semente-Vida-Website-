@@ -608,7 +608,7 @@ a.ev-lo .ev-rota:hover,a.ev-lo:active .ev-rota,a.ev-lo:focus-visible .ev-rota{bo
   .ev-lat{writing-mode:horizontal-tb;padding:9px;font-size:13px;order:-1}.ev-lat svg{width:18px;height:18px}
   .ev-esq{padding:12px}.ev-cartaz{aspect-ratio:286/118}.aberto .ev-cartaz{aspect-ratio:auto}
   .ev-tk .ev-cartaz img.ev-im{transform:translateY(calc(-1*var(--dy,0px)))}.ev-tk.aberto .ev-cartaz img.ev-im{transform:none}
-  .ev-info{padding:16px}.ev-t{font-size:22px}
+  .ev-info{padding:16px}.ev-t{font-size:clamp(16px,4.6vw,19px)}.ev-t br.ev-qb{display:none}
   .ev-tri{gap:5px;margin:10px 0 11px}.ev-tri>div{padding:7px}.ev-tri small{font-size:9px;letter-spacing:.03em}.ev-tri b{font-size:14px;line-height:1.15}.ev-tri .longa b{white-space:normal;width:min-content;margin:auto}
   .ev-wa{font-size:11.5px;gap:4px;padding:6px}.ev-wa svg{width:16px;height:16px}
   .ev-lo{gap:6px;padding:6px 6px 6px 8px;font-size:12.5px}.ev-lo>svg{width:16px;height:16px}.ev-rota{padding:10px 8px;font-size:11.5px;gap:4px}.ev-rota svg{width:16px;height:16px}
@@ -2459,7 +2459,7 @@ body.lock{overflow:hidden}
       else if(ins)bt=h('a',{class:'ev-wa',href:ins,...fora},ic('inscricao'),h('span',null,'Quero me inscrever!'));
       else bt=h('a',{class:'ev-wa',href:WA_EV+encodeURIComponent('Olá! Gostaria de participar do evento *'+titulo.trim()+'*, que vai acontecer no dia *'+d+'/'+m+'/'+y+'*'+(hr?', no horário *'+hr+'*':'')+'. Vocês podem me explicar como faço para participar?'),...fora},ic('whats'),h('span',null,'Quero participar!'));
       tri.append(h('div',{class:'z'},bt));
-      const info=h('div',{class:'ev-info'},h('h3',{class:'ev-t'},...(m=>m?[m[1],h('br'),m[2]]:[titulo])(/^(.{2,60}?:)\s+(\S.*)$/.exec(titulo))),tri);
+      const info=h('div',{class:'ev-info'},h('h3',{class:'ev-t'},...(m=>m?[m[1],h('br',{class:'ev-qb'}),' '+m[2]]:[titulo])(/^(.{2,60}?:)\s+(\S.*)$/.exec(titulo))),tri);
       /* local: rua e número em cima; bairro, cidade e estado embaixo. Só endereço físico de evento futuro abre a rota */
       const lo=on?'Pela internet':String(ev.local||'').trim();
       if(lo){const pt=on?[lo]:lo.split(/,\s*/),tx=h('span',{class:'tx'},h('span',null,pt.slice(0,2).join(', ')),pt.length>2?h('span',null,pt.slice(2).join(', ')):null),rota=on?null:h('span',{class:'ev-rota'},ic('rota'),h('b',null,'Rota'));
